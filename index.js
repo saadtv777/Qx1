@@ -1,200 +1,288 @@
-require('dotenv').config();
 const fs = require('fs');
-const { Client, GatewayIntentBits, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
+const path = require('path');
+const { Client, GatewayIntentBits, EmbedBuilder, Events } = require('discord.js');
 
-const BALANCE_ROOM = '1581253376379850763';
-const GAME_ROOM = '1581253376379850763';
-const LOG_ROOM = '1581253376379850763';
-const TAX_USER = '1581253376379850763';
-const SALARY = 2000;   // المبلغ اللي ينضاف
-const SALARY_TEXT = 2000;  // المبلغ المكتوب في الرسالة
-const YELLOW = 0xF1C40F, GOLD = 0xFFD700, GREEN = 0x00FF00, RED = 0xFF0000;
+// ========= الإعدادات =========
+const BANK_CHANNEL = '1580335584390422628';     // روم رصيدي وراتب
+const TRANSFER_CHANNEL = '1582711289304715335'; // روم التحويل
+const LOG_CHANNEL = '1580581233061003395';      // روم سجل العمليات
+const TAX_USER = '1578795112547356920';         // حساب الضريبة
+const BATTLE_PASS_ROLE = '1308096565440938134';
+const SEASON_ROLE = '1581073978301350010';      // رتبة Season 6
+const SALARY = 2000;
+const DAY = 24 * 60 * 60 * 1000;
 
-const client = new Client({
-  intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.MessageContent,
-  ],
-});
+// ========= قاعدة البيانات (ملف data.json) =========
+const DB_FILE = path.join(__dirname, 'data.json');
+const db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : {};
 
-const load = (file) =>
-  fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
-const save = (file, data) => fs.writeFileSync(file, JSON.stringify(data, null, 2));
-
-const coins = load('saad_coins.json');
-const state = load('state.json');
-state.users ??= {};
-state.transfers ??= {};
-
-const getCoins = (g, u) => coins[`${g}-${u}`] ?? 0;
-function addCoins(g, u, amount) {
-  coins[`${g}-${u}`] = getCoins(g, u) + amount;
-  save('saad_coins.json', coins);
+function save() {
+  fs.writeFileSync(DB_FILE + '.tmp', JSON.stringify(db, null, 2));
+  fs.renameSync(DB_FILE + '.tmp', DB_FILE);
 }
-function getUser(g, u) {
-  return (state.users[`${g}-${u}`] ??= {
-    salaryAt: 0, plays: 0, lastPlay: 0, gameActive: false, gameNumber: 0,
-  });
+function guildData(guildId) {
+  db[guildId] ??= { money: {}, salary: {}, transferCount: 0 };
+  return db[guildId];
+}
+const getMoney = (g, userId) => g.money[userId] ?? 0;
+
+// ========= أدوات =========
+const embed = (color, title, description) =>
+  new EmbedBuilder().setColor(color).setTitle(title).setDescription(description);
+
+const send = (message, payload) =>
+  message.channel.send({ allowedMentions: { parse: [] }, ...payload });
+
+function timeLeft(ms) {
+  const total = Math.ceil(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return `${h} ساعة و ${m} دقيقة و ${s} ثانية`;
 }
 
-function embed(title, text, color) {
-  return new EmbedBuilder().setTitle(title).setDescription(text).setColor(color);
+// ========= الأوامر =========
+async function balance(message) {
+  if (message.channelId !== BANK_CHANNEL)
+    return send(message, { content: '❌ هذا الأمر غير متاح في هذا الروم.' });
+
+  const g = guildData(message.guildId);
+  const e = embed(0xf1c40f, '🪙 محفظتك',
+    `👤 العضو: ${message.author.username}\n💰 رصيدك: ${getMoney(g, message.author.id)} SAAD COINS`
+  ).setTimestamp();
+  await send(message, { embeds: [e] });
 }
 
-client.on('messageCreate', async (message) => {
-  if (message.author.bot || !message.guild) return;
+async function salary(message) {
+  if (message.channelId !== BANK_CHANNEL) return;
 
-  const [command, arg1, arg2] = message.content.trim().split(/\s+/);
-  const g = message.guild.id;
-  const u = message.author.id;
-  const room = message.channel.id;
-  const say = (text) => message.channel.send(text);
-  const show = (e) => message.channel.send({ embeds: [e] });
+  const g = guildData(message.guildId);
+  const id = message.author.id;
+  const left = (g.salary[id] ?? 0) + DAY - Date.now();
+  if (left > 0)
+    return send(message, { content: `❌ انتظر ${timeLeft(left)} لاستلام راتبك القادم.` });
 
-  if (command === '!رصيدي') {
-    if (room !== BALANCE_ROOM) return;
-    return show(embed('🪙 محفظتك',
-      `👤 العضو: ${message.author.username}\n💰 رصيدك: SAAD COINS ${getCoins(g, u)}`,
-      YELLOW).setTimestamp());
-  }
+  g.salary[id] = Date.now();
+  g.money[id] = getMoney(g, id) + SALARY;
+  save();
 
-  if (command === '!راتب') {
-    if (room !== BALANCE_ROOM) return;
-    const user = getUser(g, u);
-    const left = user.salaryAt + 86400000 - Date.now();
-    if (left > 0) {
-      const s = Math.ceil(left / 1000);
-      const time = `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m ${s % 60}s`;
-      return say(`❌ انتظر ${time} لاستلام راتبك القادم.`);
-    }
-    user.salaryAt = Date.now();
-    save('state.json', state);
-    addCoins(g, u, SALARY);
-    return show(embed('💰 الراتب اليومي',
-      `تم إيداع راتبك بنجاح!\n\n💵 الراتب: ${SALARY_TEXT} SAAD COINS\n🪙 رصيدك الجديد: ${getCoins(g, u)} SAAD COINS`,
-      YELLOW).setTimestamp());
-  }
+  const e = embed(0xf1c40f, '💰 الراتب اليومي',
+    `تم إيداع راتبك بنجاح!\n\n💵 الراتب: ${SALARY} SAAD COINS\n🪙 رصيدك الجديد: ${g.money[id]} SAAD COINS`
+  ).setTimestamp();
+  await send(message, { embeds: [e] });
+}
 
-  if (command === '!تحويل') {
-    if (room !== GAME_ROOM) return;
-    const target = arg1?.match(/^<@!?(\d+)>$/)?.[1];
-    const amount = Number(arg2);
-    if (!target) return say('❌ منشن المستلم.');
-    if (target === u) return say('❌ لا يمكنك التحويل لنفسك.');
-    if (!Number.isInteger(amount)) return say('❌ أدخل مبلغاً صحيحاً.');
-    if (amount < 5) return say('❌ أقل تحويل هو 5.');
-    if (getCoins(g, u) < amount) return say('❌ رصيدك غير كافٍ.');
+async function transfer(message, args) {
+  if (message.channelId !== TRANSFER_CHANNEL) return;
 
-    const oldSender = getCoins(g, u);
-    const oldReceiver = getCoins(g, target);
-    const tax = Math.round((amount * 1.5) / 100);
-    const receive = amount - tax;
+  const fail = (text) => send(message, { content: text });
+  const senderId = message.author.id;
+  const receiverId = args[0]?.match(/^<@!?(\d+)>$/)?.[1];
 
-    addCoins(g, u, -amount);
-    addCoins(g, target, receive);
-    addCoins(g, TAX_USER, tax);
-    state.transfers[g] = (state.transfers[g] ?? 0) + 1;
-    save('state.json', state);
+  if (!receiverId || !message.mentions.users.has(receiverId)) return fail('❌ منشن المستلم.');
+  if (receiverId === senderId) return fail('❌ لا يمكنك التحويل لنفسك.');
+  if (!/^\d+$/.test(args[1] ?? '')) return fail('❌ أدخل مبلغاً صحيحاً.');
 
-    const log = `💰 SAAD COINS | TRANSFER
+  const amount = Number(args[1]);
+  if (amount < 5) return fail('❌ أقل تحويل هو 5.');
 
-🆔 رقم العملية: #SC-${state.transfers[g]}
+  const g = guildData(message.guildId);
+  const oldSender = getMoney(g, senderId);
+  if (oldSender < amount) return fail('❌ رصيدك غير كافٍ.');
+
+  const oldReceiver = getMoney(g, receiverId);
+  const tax = Math.round((amount * 1.5) / 100);
+  const receive = amount - tax;
+
+  g.money[senderId] = oldSender - amount;
+  g.money[receiverId] = oldReceiver + receive;
+  g.money[TAX_USER] = getMoney(g, TAX_USER) + tax;
+  g.transferCount += 1;
+  save();
+
+  const log = `💰 SAAD COINS | TRANSFER
+
+🆔 رقم العملية: #SC-${g.transferCount}
 
 📤 خصم من الحساب
-👤 العضو: <@${u}>
+👤 العضو: <@${senderId}>
 💸 المبلغ الخارج: ${amount} SAAD COINS
 💳 الرصيد السابق: ${oldSender}
-💳 الرصيد الحالي: ${getCoins(g, u)}
+💳 الرصيد الحالي: ${getMoney(g, senderId)}
 
 📥 إيداع في الحساب
-👤 العضو: <@${target}>
+👤 العضو: <@${receiverId}>
 💰 المبلغ الداخل: ${receive} SAAD COINS
 💳 الرصيد السابق: ${oldReceiver}
-💳 الرصيد الحالي: ${getCoins(g, target)}
+💳 الرصيد الحالي: ${getMoney(g, receiverId)}
 
 🧾 الضريبة: ${tax} SAAD COINS
 
 🟢 الحالة: ناجحة`;
 
-    try {
-      const logChannel = await client.channels.fetch(LOG_ROOM);
-      await logChannel.send(log);
-    } catch (error) {
-      console.error('تعذر إرسال السجل:', error.message);
-    }
+  const e = embed(0xf1c40f, '💰 SAAD COINS | TRANSFER',
+    `✅ تم التحويل بنجاح!\n\n👤 المستلم: <@${receiverId}>\n💸 المبلغ: ${amount}\n🧾 الضريبة: ${tax}\n💰 وصل للمستلم: ${receive} SAAD COINS`
+  );
+  await send(message, { embeds: [e] });
 
-    return show(embed('💰 SAAD COINS | TRANSFER',
-      `✅ تم التحويل بنجاح!\n\n👤 المستلم: <@${target}>\n💸 المبلغ: ${amount}\n🧾 الضريبة: ${tax}\n💰 وصل للمستلم: ${receive} SAAD COINS`,
-      YELLOW));
+  try {
+    const channel = await message.client.channels.fetch(LOG_CHANNEL);
+    await channel.send({ content: log, allowedMentions: { users: [senderId, receiverId] } });
+  } catch (err) {
+    console.error('تعذر إرسال سجل التحويل:', err.message);
+  }
+}
+
+async function top(message) {
+  const g = guildData(message.guildId);
+  const sorted = Object.entries(g.money).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+  const names = await Promise.all(sorted.map(async ([id]) => {
+    const user = await message.client.users.fetch(id).catch(() => null);
+    return user ? user.username.replace(/([_*~`|])/g, '\\$1') : 'غير معروف';
+  }));
+
+  const medals = ['🥇 1.', '🥈 2.', '🥉 3.'];
+  const lines = Array.from({ length: 10 }, (_, i) =>
+    `${medals[i] ?? `${i + 1}.`} ${names[i] ?? '—'}`);
+
+  const e = embed(0xffd700, '🪙 محفظتك',
+    `👤 العضو: ${message.author.username}\n💰 رصيدك: ${getMoney(g, message.author.id)} SAAD COINS\n\n━━━━━━━━━━━━━━\n🏆 أغنى أعضاء SAAD COINS\n\n${lines.join('\n')}`
+  ).setFooter({ text: 'SAAD COINS' });
+  await send(message, { embeds: [e] });
+}
+
+async function store(message) {
+  const member = await message.guild.members.fetch({ user: message.author.id, force: true });
+
+  if (!member.roles.cache.has(BATTLE_PASS_ROLE)) {
+    const e = embed(0xff0000, '🔒 Battle Pass Required',
+`🎟️ يجب شراء Battle Pass أولاً لفتح متجر الرتب.
+
+🛒 **طريقة الشراء**
+
+اكتب:
+\`!شراء باتل\`
+
+💰 السعر: 14,999 SAAD COINS
+
+🎁 ستحصل على:
+🎟️ Battle Pass
+🌌 Season 6`);
+    return send(message, { embeds: [e] });
   }
 
-  if (command === '!زياده') {
-    if (!message.member?.permissions.has(PermissionFlagsBits.Administrator)) {
-      return say('❌ هذا الأمر للإدارة فقط.');
-    }
-    return show(embed('🛡️ SAAD SECURITY SYSTEM',
-      'حالة نظام الحماية: 🟢 يعمل\n\n🔒 حماية الإدارة: مفعلة\n💰 حماية الاقتصاد: مفعلة\n⚡ حماية السبام: مفعلة\n📋 سجل العمليات: مفعّل\n\nSAAD SYSTEM',
-      GREEN).setFooter({ text: 'Security System' }));
+  const e = embed(0xffd700, '🛒 Season 6 Rank Store',
+`🌙 **1 — Moon** | 1,000 SAAD COINS
+🌍 **2 — Earth** | 2,000 SAAD COINS
+🔴 **3 — Mars** | 3,500 SAAD COINS
+⭐ **4 — Star** | 5,000 SAAD COINS
+☄️ **5 — Comet** | 7,500 SAAD COINS
+🪐 **6 — Saturn** | 10,000 SAAD COINS
+🌌 **7 — Nebula** | 15,000 SAAD COINS
+🚀 **8 — Astronaut** | 20,000 SAAD COINS
+✨ **9 — Galaxy** | 25,000 SAAD COINS
+👑 **10 — Cosmic Legend** | 30,000 SAAD COINS
+
+━━━━━━━━━━━━━━━━━━
+
+🛍️ **طريقة الشراء**
+
+اكتب:
+\`!شراء رقم الرتبة\`
+
+مثال:
+\`!شراء 1\`
+
+📌 يجب شراء الرتب بالترتيب.`);
+  await send(message, { embeds: [e] });
+}
+
+// ========= المتجر (!شراء) =========
+const RANKS = [
+  { name: 'Moon', emoji: '🌙', price: 1000, role: '1581074514417033246' },
+  { name: 'Earth', emoji: '🌍', price: 2000, role: '1581074682361290834' },
+  { name: 'Mars', emoji: '🔴', price: 3500, role: '1581075073195053109' },
+  { name: 'Star', emoji: '⭐', price: 5000, role: '1581075576159080458' },
+  { name: 'Comet', emoji: '☄️', price: 7500, role: '1581075649139965952' },
+  { name: 'Saturn', emoji: '🪐', price: 10000, role: '1581075173736448170' },
+  { name: 'Nebula', emoji: '🌌', price: 15000, role: '1581075715279945840' },
+  { name: 'Astronaut', emoji: '🚀', price: 20000, role: '1581075879063326771' },
+  { name: 'Galaxy', emoji: '✨', price: 25000, role: '1581075796024369294' },
+  { name: 'Cosmic Legend', emoji: '👑', price: 30000, role: '1581077661394927797' },
+];
+
+const fmt = (n) => n.toLocaleString('en-US');
+const buying = new Set(); // يمنع الخصم مرتين لو أرسل الأمر بسرعة
+
+// يخصم المبلغ ويعطي الرتب، ويرجع الفلوس لو فشل إعطاء الرتبة
+async function charge(message, member, price, roles) {
+  const g = guildData(message.guildId);
+  const id = message.author.id;
+  g.money[id] = getMoney(g, id) - price;
+  save();
+  try {
+    await member.roles.add(roles);
+    return true;
+  } catch (err) {
+    g.money[id] = getMoney(g, id) + price;
+    save();
+    console.error('تعذر إعطاء الرتبة:', err.message);
+    await send(message, { content: '❌ ما قدرت أعطيك الرتبة، تم إرجاع المبلغ. كلم الإدارة.' });
+    return false;
   }
+}
 
-  if (command === '!لعبه') {
-    if (room !== GAME_ROOM) return;
-    const user = getUser(g, u);
-    if (user.lastPlay !== 0 && Date.now() >= user.lastPlay + 1800000) {
-      user.plays = 0;
-      user.lastPlay = 0;
+async function buy(message, args) {
+  const key = `${message.guildId}:${message.author.id}`;
+  if (buying.has(key)) return;
+  buying.add(key);
+  try {
+    const item = args.join(' ');
+    const rank = /^([1-9]|10)$/.test(item) ? Number(item) - 1 : -1;
+    const say = (content) => send(message, { content });
+
+    if (item !== 'باتل' && rank === -1) return await say('❌ المنتج غير موجود. اكتب !متجر.');
+
+    const member = await message.guild.members.fetch({ user: message.author.id, force: true });
+    const has = (role) => member.roles.cache.has(role);
+    const money = getMoney(guildData(message.guildId), message.author.id);
+
+    if (item === 'باتل') {
+      const price = 14999;
+      if (has(BATTLE_PASS_ROLE)) return await say('❌ أنت تملك Battle Pass بالفعل.');
+      if (money < price)
+        return await say(`❌ رصيدك غير كافٍ.\n💰 المطلوب: ${fmt(price)}\n💳 رصيدك: ${money}`);
+      if (!(await charge(message, member, price, [BATTLE_PASS_ROLE, SEASON_ROLE]))) return;
+
+      const e = embed(0xffd700, '🎟️ Battle Pass Purchased',
+`👤 العضو: ${message.author.username}
+
+💳 إيصال العملية:
+
+💸 المبلغ المسحوب: ${fmt(price)}
+💰 الرصيد قبل: ${money}
+💵 الرصيد بعد: ${money - price}
+
+━━━━━━━━━━━━━━━━━━
+
+🎟️ Battle Pass: Activated
+🌌 Season 6: Activated
+
+شكراً لشرائك!`);
+      return await send(message, { embeds: [e] });
     }
-    if (user.plays >= 3) return say('❌ انتهت محاولاتك! ارجع بعد 30 دقيقة.');
-    if (user.gameActive) return say('❌ عندك لعبة مفتوحة! أكملها أولاً.');
-    user.gameNumber = Math.floor(Math.random() * 5) + 1;
-    user.gameActive = true;
-    save('state.json', state);
-    return show(embed('🎮 لعبة تخمين الرقم',
-      `خمن رقماً من 1 إلى 5!\n\n🏆 الجائزة: 500 SAAD COINS\n🎟️ محاولاتك المتبقية: ${3 - user.plays}`,
-      GOLD));
-  }
 
-  if (command === '!تخمين') {
-    if (room !== GAME_ROOM) return;
-    const user = getUser(g, u);
-    const guess = Number(arg1);
-    if (!user.gameActive) return say('❌ ما عندك لعبة مفتوحة.');
-    if (!Number.isInteger(guess)) return say('❌ اكتب رقماً صحيحاً.');
-    if (guess < 1 || guess > 5) return say('❌ اختر رقماً من 1 إلى 5.');
+    const { name, emoji, price, role } = RANKS[rank];
+    const previous = RANKS[rank - 1];
 
-    const won = guess === user.gameNumber;
-    user.plays += 1;
-    user.gameNumber = 0;
-    user.gameActive = false;
-    if (user.plays >= 3) user.lastPlay = Date.now();
-    save('state.json', state);
+    if (!previous && !has(BATTLE_PASS_ROLE)) return await say('❌ يجب امتلاك Battle Pass أولاً.');
+    if (previous && !has(previous.role)) return await say(`❌ يجب شراء ${previous.name} أولاً.`);
+    if (has(role)) return await say(`❌ تملك ${name} بالفعل.`);
+    if (money < price) return await say('❌ رصيدك غير كافٍ.');
+    if (!(await charge(message, member, price, role))) return;
 
-    if (won) {
-      addCoins(g, u, 500);
-      return show(embed('🎉 فزت!',
-        `مبروك! خمنت الرقم الصحيح.\n\n💰 جائزتك: 500 SAAD COINS\n🪙 رصيدك: ${getCoins(g, u)}`,
-        GREEN));
-    }
-    if (user.plays >= 3) {
-      return show(embed('❌ انتهت محاولاتك', 'للأسف خسرت!\n\n⏳ ارجع بعد 30 دقيقة.', RED));
-    }
-    return show(embed('❌ تخمين خاطئ',
-      `حاول مرة ثانية!\n\n🎟️ المحاولات المتبقية: ${3 - user.plays}`, RED));
-  }
-
-  if (command === 'توب') {
-    const top = Object.entries(coins)
-      .filter(([key]) => key.startsWith(`${g}-`))
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10);
-    const marks = ['🥇 1.', '🥈 2.', '🥉 3.', '4.', '5.', '6.', '7.', '8.', '9.', '10.'];
-    const lines = marks.map((mark, i) =>
-      top[i] ? `${mark} <@${top[i][0].split('-')[1]}> — ${top[i][1]}` : `${mark} —`);
-    return show(embed('🪙 محفظتك',
-      `👤 العضو: ${message.author.username}\n💰 رصيدك: ${getCoins(g, u)} SAAD COINS\n\n━━━━━━━━━━━━━━\n🏆 أغنى أعضاء SAAD COINS\n\n${lines.join('\n')}`,
-      GOLD).setFooter({ text: 'SAAD COINS' }));
-  }
-});
-
-client.login(process.env.TOKEN);
+    const e = embed(0xffd700, `${emoji} Purchase Successful`,
+      `💸 المسحوب: ${fmt(price)}\n💰 قبل: ${money}\n💵 بعد: ${money - price}\n${emoji} الرتبة: ${name}`);
+    await send(message, { embeds: [e] });
+  } finally
