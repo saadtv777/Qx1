@@ -3,17 +3,16 @@ const path = require('path');
 const { Client, GatewayIntentBits, EmbedBuilder, Events } = require('discord.js');
 
 // ========= الإعدادات =========
-const BANK_CHANNEL = '1580335584390422628';     // روم رصيدي وراتب
-const TRANSFER_CHANNEL = '1582711289304715335'; // روم التحويل
-const LOG_CHANNEL = '1580581233061003395';      // روم سجل العمليات
-const TAX_USER = '1578795112547356920';         // حساب الضريبة
+const BANK_CHANNEL = '1580335584390422628';
+const TRANSFER_CHANNEL = '1582711289304715335';
+const LOG_CHANNEL = '1580581233061003395';
+const TAX_USER = '1578795112547356920';
 const BATTLE_PASS_ROLE = '1308096565440938134';
-const SEASON_ROLE = '1581073978301350010';      // رتبة Season 6
+const SEASON_ROLE = '1581073978301350010';
 const SALARY = 2000;
 const DAY = 24 * 60 * 60 * 1000;
 
-// ========= قاعدة البيانات (ملف data.json) =========
-// في FadeHost مجلد /data ما ينمسح مع Redeploy
+// ========= قاعدة البيانات =========
 const DB_FILE = path.join(fs.existsSync('/data') ? '/data' : __dirname, 'data.json');
 const db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : {};
 
@@ -72,7 +71,6 @@ async function salary(message) {
   ).setTimestamp();
   await send(message, { embeds: [e] });
 }
-
 async function transfer(message, args) {
   if (message.channelId !== TRANSFER_CHANNEL) return;
 
@@ -152,7 +150,6 @@ async function top(message) {
   ).setFooter({ text: 'SAAD COINS' });
   await send(message, { embeds: [e] });
 }
-
 async function store(message) {
   const member = await message.guild.members.fetch({ user: message.author.id, force: true });
 
@@ -199,7 +196,7 @@ async function store(message) {
   await send(message, { embeds: [e] });
 }
 
-// ========= المتجر (!شراء) =========
+// ========= المتجر =========
 const RANKS = [
   { name: 'Moon', emoji: '🌙', price: 1000, role: '1581074514417033246' },
   { name: 'Earth', emoji: '🌍', price: 2000, role: '1581074682361290834' },
@@ -212,11 +209,9 @@ const RANKS = [
   { name: 'Galaxy', emoji: '✨', price: 25000, role: '1581075796024369294' },
   { name: 'Cosmic Legend', emoji: '👑', price: 30000, role: '1581077661394927797' },
 ];
-
 const fmt = (n) => n.toLocaleString('en-US');
-const buying = new Set(); // يمنع الخصم مرتين لو أرسل الأمر بسرعة
+const buying = new Set();
 
-// يخصم المبلغ ويعطي الرتب، ويرجع الفلوس لو فشل إعطاء الرتبة
 async function charge(message, member, price, roles) {
   const g = guildData(message.guildId);
   const id = message.author.id;
@@ -284,4 +279,40 @@ async function buy(message, args) {
     if (!(await charge(message, member, price, role))) return;
 
     const e = embed(0xffd700, `${emoji} Purchase Successful`,
-      `💸 المسحوب: ${fmt(price)}\n💰 قبل: ${money}\n💵 بعد: ${money - price}\
+      `💸 المسحوب: ${fmt(price)}\n💰 قبل: ${money}\n💵 بعد: ${money - price}\n${emoji} الرتبة: ${name}`);
+    await send(message, { embeds: [e] });
+  } finally {
+    buying.delete(key);
+  }
+}
+
+// ========= تشغيل البوت =========
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+  ],
+});
+
+client.once(Events.ClientReady, (c) => console.log(`✅ البوت شغال: ${c.user.tag}`));
+
+client.on(Events.MessageCreate, async (message) => {
+  if (message.author.bot || !message.inGuild()) return;
+
+  const content = message.content.replace(/[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim();
+  const [command, ...args] = content.split(/\s+/);
+
+  try {
+    if (command === '!رصيدي') await balance(message);
+    else if (command === '!راتب') await salary(message);
+    else if (command === '!تحويل') await transfer(message, args);
+    else if (command === '!توب' && args[0] === 'البنك') await top(message);
+    else if (command === '!متجر') await store(message);
+    else if (command === '!شراء') await buy(message, args);
+  } catch (err) {
+    console.error(err);
+  }
+});
+
+client.login(process.env.TOKEN);
