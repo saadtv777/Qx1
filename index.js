@@ -13,7 +13,8 @@ const SALARY = 2000;
 const DAY = 24 * 60 * 60 * 1000;
 
 // ========= قاعدة البيانات (ملف data.json) =========
-const DB_FILE = path.join(__dirname, 'data.json');
+// في FadeHost مجلد /data ما ينمسح مع Redeploy
+const DB_FILE = path.join(fs.existsSync('/data') ? '/data' : __dirname, 'data.json');
 const db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : {};
 
 function save() {
@@ -283,6 +284,4 @@ async function buy(message, args) {
     if (!(await charge(message, member, price, role))) return;
 
     const e = embed(0xffd700, `${emoji} Purchase Successful`,
-      `💸 المسحوب: ${fmt(price)}\n💰 قبل: ${money}\n💵 بعد: ${money - price}\n${emoji} الرتبة: ${name}`);
-    await send(message, { embeds: [e] });
-  } finally
+      `💸 المسحوب: ${fmt(price)}\n💰 قبل: ${money}\n💵 بعد: ${money - price}\
