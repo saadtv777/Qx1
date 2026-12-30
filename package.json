@@ -1,16 +1,11 @@
 {
-  "name": "levels-bot",
+  "name": "saad-bot",
   "version": "1.0.0",
-  "private": true,
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
   },
   "dependencies": {
-    "discord.js": "^14.16.0",
-    "dotenv": "^16.4.0"
-  },
-  "engines": {
-    "node": ">=18"
+    "discord.js": "^14"
   }
 }
