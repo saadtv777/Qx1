@@ -307,7 +307,7 @@ client.on(Events.MessageCreate, async (message) => {
     if (command === '!رصيدي') await balance(message);
     else if (command === '!راتب') await salary(message);
     else if (command === '!تحويل') await transfer(message, args);
-    else if (command === '!توب' && args[0] === 'البنك') await top(message);
+    else if (command === '!توب') await top(message);
     else if (command === '!متجر') await store(message);
     else if (command === '!شراء') await buy(message, args);
   } catch (err) {
