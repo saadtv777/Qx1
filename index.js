@@ -50,7 +50,6 @@ function addXp(g, u, kind, amount) {
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.GuildVoiceStates,
   ],
@@ -256,4 +255,4 @@ client.on(Events.InteractionCreate, async (i) => {
     const content = error.code === 50013
       ? 'البوت ما عنده صلاحية كافية. تأكد من صلاحياته وترتيب رتبته.'
       : 'صار خطأ، شوف الكونسول.';
-    const payload = { c
+    const payload = { content, flags: MessageFlags.Ephemera
