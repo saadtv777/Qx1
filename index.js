@@ -257,29 +257,3 @@ client.on(Events.InteractionCreate, async (i) => {
       ? 'البوت ما عنده صلاحية كافية. تأكد من صلاحياته وترتيب رتبته.'
       : 'صار خطأ، شوف الكونسول.';
     const payload = { c
-
-
-                          const payload = { content, flags: MessageFlags.Ephemeral };
-    await (i.replied || i.deferred ? i.followUp(payload) : i.reply(payload)).catch(() => {});
-  }
-});
-
-// ───── تشغيل البوت ─────
-client.once(Events.ClientReady, async (c) => {
-  console.log(`✅ اشتغل البوت: ${c.user.tag}`);
-  setInterval(() => {
-    try { voiceTick(); } catch (error) { console.error(error); }
-  }, 60_000);
-  try {
-    await c.application.commands.set(commands);
-    console.log('✅ تم تسجيل الأوامر');
-  } catch (error) {
-    console.error(error);
-  }
-});
-
-if (!process.env.DISCORD_TOKEN) {
-  console.error('❌ حط DISCORD_TOKEN في ملف .env');
-  process.exit(1);
-}
-client.login(process.env.DISCORD_TOKEN);
