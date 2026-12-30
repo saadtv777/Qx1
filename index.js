@@ -2,7 +2,7 @@ require('dotenv').config();
 const fs = require('fs');
 const { Client, GatewayIntentBits, EmbedBuilder } = require('discord.js');
 
-const CHANNEL_ID = '1580335584390422628';
+const CHANNEL_ID = '1581253376379850763';
 
 const client = new Client({
   intents: [
