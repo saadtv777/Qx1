@@ -3,6 +3,7 @@ const { Client, GatewayIntentBits, EmbedBuilder, Events } = require('discord.js'
 
 const END_MESSAGE = `انتهى Season 5
 بدأ Season 6 🌌`;
+const DURATION = 2 * 60 * 1000;
 
 const FILE = fs.existsSync('/data') ? '/data/countdown.json' : './countdown.json';
 let timer = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : null;
@@ -16,41 +17,51 @@ const client = new Client({
   ],
 });
 
-async function check() {
-  if (!timer || Date.now() < timer.end) return;
-  const { channelId } = timer;
-  timer = null;
-  save();
+function view(t) {
+  const left = Math.max(0, Math.ceil((t.end - Date.now()) / 1000));
+  const m = Math.floor(left / 60);
+  const s = left % 60;
+  const done = Math.min(10, Math.floor(((t.total - left * 1000) / t.total) * 10));
+  const bar = '🟨'.repeat(done) + '⬛'.repeat(10 - done);
+
+  return new EmbedBuilder()
+    .setColor(0xffd700)
+    .setTitle('⏳ نهاية Season 5')
+    .setDescription(`**${m}** دقيقة | **${s}** ثانية\n\n${bar}\n\n🌌 Season 6 قريباً`);
+}
+
+let busy = false;
+async function tick() {
+  if (!timer || busy) return;
+  busy = true;
+  const t = timer;
   try {
-    const channel = await client.channels.fetch(channelId);
-    await channel.send({ content: `@everyone\n${END_MESSAGE}`, allowedMentions: { parse: ['everyone'] } });
+    const channel = await client.channels.fetch(t.channelId);
+    const msg = await channel.messages.fetch(t.messageId).catch(() => null);
+    if (msg) await msg.edit({ embeds: [view(t)] });
+
+    if (Date.now() >= t.end && timer === t) {
+      await channel.send({ content: `@everyone\n${END_MESSAGE}`, allowedMentions: { parse: ['everyone'] } });
+      timer = null;
+      save();
+    }
   } catch (err) {
-    console.error('تعذر الإرسال:', err.message);
+    console.error('خطأ في العد:', err.message);
+  } finally {
+    busy = false;
   }
 }
 
 client.on(Events.MessageCreate, async (message) => {
   if (message.author.bot || !message.guild) return;
-
-  const [command, ...args] = message.content.trim().split(/\s+/);
-  if (command !== '!عد') return;
+  if (message.content.trim() !== '!عد') return;
   if (!message.member?.permissions.has('Administrator')) return;
 
-  const [d, h, m] = [0, 1, 2].map((i) => Number(args[i] ?? 0));
-  const ms = ((d * 24 + h) * 60 + m) * 60000;
-
   try {
-    if (!(ms > 0)) return await message.channel.send('❌ مثال: `!عد 2 5 30` (يومين و5 ساعات و30 دقيقة)');
-
-    timer = { end: Date.now() + ms, channelId: message.channelId };
+    const t = { end: Date.now() + DURATION, total: DURATION, channelId: message.channelId };
+    const msg = await message.channel.send({ embeds: [view(t)] });
+    timer = { ...t, messageId: msg.id };
     save();
-
-    const unix = Math.floor(timer.end / 1000);
-    const e = new EmbedBuilder()
-      .setColor(0xffd700)
-      .setTitle('⏳ نهاية Season 5')
-      .setDescription(`🌌 Season 6 يبدأ <t:${unix}:R>\n📅 <t:${unix}:F>`);
-    await message.channel.send({ embeds: [e] });
   } catch (err) {
     console.error('خطأ:', err.message);
   }
@@ -58,7 +69,7 @@ client.on(Events.MessageCreate, async (message) => {
 
 client.once(Events.ClientReady, (c) => {
   console.log(`البوت شغال: ${c.user.tag}`);
-  setInterval(check, 10000);
+  setInterval(tick, 5000);
 });
 
 client.login(process.env.DISCORD_TOKEN);
