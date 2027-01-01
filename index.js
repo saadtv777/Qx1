@@ -154,4 +154,179 @@ async function top(message) {
   await send(message, { embeds: [e] });
 }
 
+// ========= المتجر =========
+const EXTRA = [
+  { num: '11', name: 'Dust', emoji: '✨', price: 500, role: '1583880910577868851' },
+  { num: '12', name: 'Pebble', emoji: '🪨', price: 1000, role: '1583880697284657272' },
+  { num: '13', name: 'Meteorite', emoji: '🌠', price: 2000, role: '1583880522440908930' },
+  { num: '14', name: 'Asteroid', emoji: '☄️', price: 3000, role: '1583880322297372682' },
+  { num: '15', name: 'Lunar', emoji: '🌙', price: 4000, role: '1583880167606980628' },
+];
+
+const RANKS = [
+  { name: 'Moon', emoji: '🌙', price: 1000, role: '1581074514417033246' },
+  { name: 'Earth', emoji: '🌍', price: 2000, role: '1581074682361290834' },
+  { name: 'Mars', emoji: '🔴', price: 3500, role: '1581075073195053109' },
+  { name: 'Star', emoji: '⭐', price: 5000, role: '1581075576159080458' },
+  { name: 'Comet', emoji: '☄️', price: 7500, role: '1581075649139965952' },
+  { name: 'Saturn', emoji: '🪐', price: 10000, role: '1581075173736448170' },
+  { name: 'Nebula', emoji: '🌌', price: 15000, role: '1581075715279945840' },
+  { name: 'Astronaut', emoji: '🚀', price: 20000, role: '1581075879063326771' },
+  { name: 'Galaxy', emoji: '✨', price: 25000, role: '1581075796024369294' },
+  { name: 'Cosmic Legend', emoji: '👑', price: 30000, role: '1581077661394927797' },
+];
+const fmt = (n) => n.toLocaleString('en-US');
+const buying = new Set();
+
+async function store(message) {
+  const member = await message.guild.members.fetch({ user: message.author.id, force: true });
+  const line = (num, r) => `${r.emoji} **${num} — ${r.name}** | ${fmt(r.price)} SC`;
+
+  const free = EXTRA.map((r) => line(r.num, r)).join('\n');
+  const season = member.roles.cache.has(BATTLE_PASS_ROLE)
+    ? RANKS.map((r, i) => line(i + 1, r)).join('\n') + '\n📌 تُشترى بالترتيب.'
+    : '🔒 تحتاج Battle Pass (14,999 SC)\nللشراء: `!شراء باتل`';
+
+  const e = embed(0xffd700, '🛒 متجر SAAD COINS',
+    `**⭐ رتب عامة (بدون Battle Pass)**\n${free}\n\n━━━━━━━━━━━━━━\n\n**🌌 رتب Season 6**\n${season}\n\n━━━━━━━━━━━━━━\n🛍️ للشراء: \`!شراء رقم الرتبة\``);
+  await send(message, { embeds: [e] });
+}
+
+async function charge(message, member, price, roles) {
+  const g = guildData(message.guildId);
+  const id = message.author.id;
+  g.money[id] = getMoney(g, id) - price;
+  save();
+  try {
+    await member.roles.add(roles);
+    return true;
+  } catch (err) {
+    g.money[id] = getMoney(g, id) + price;
+    save();
+    console.error('تعذر إعطاء الرتبة:', err.message);
+    await send(message, { content: '❌ ما قدرت أعطيك الرتبة، تم إرجاع المبلغ. كلم الإدارة.' });
+    return false;
+  }
+}
+
+async function buy(message, args) {
+  const key = `${message.guildId}:${message.author.id}`;
+  if (buying.has(key)) return;
+  buying.add(key);
+  try {
+    const item = args.join(' ');
+    const rank = /^([1-9]|10)$/.test(item) ? Number(item) - 1 : -1;
+    const say = (content) => send(message, { content });
+
+    const extra = EXTRA.find((x) => x.num === item);
+    if (item !== 'باتل' && rank === -1 && !extra) return await say('❌ المنتج غير موجود. اكتب !متجر.');
+
+    const member = await message.guild.members.fetch({ user: message.author.id, force: true });
+    const has = (role) => member.roles.cache.has(role);
+    const money = getMoney(guildData(message.guildId), message.author.id);
+
+    if (item === 'باتل') {
+      const price = 14999;
+      if (has(BATTLE_PASS_ROLE)) return await say('❌ أنت تملك Battle Pass بالفعل.');
+      if (money < price)
+        return await say(`❌ رصيدك غير كافٍ.\n💰 المطلوب: ${fmt(price)}\n💳 رصيدك: ${money}`);
+      if (!(await charge(message, member, price, [BATTLE_PASS_ROLE, SEASON_ROLE]))) return;
+      return await say(`🎟️ مبروك! فعلت Battle Pass و Season 6\n💸 المسحوب: ${fmt(price)}\n💵 رصيدك: ${fmt(money - price)}`);
+    }
+
+    if (extra) {
+      if (has(extra.role)) return await say(`❌ تملك ${extra.name} بالفعل.`);
+      if (money < extra.price) return await say('❌ رصيدك غير كافٍ.');
+      if (!(await charge(message, member, extra.price, extra.role))) return;
+      return await say(`${extra.emoji} مبروك! اشتريت ${extra.name}\n💸 المسحوب: ${fmt(extra.price)}\n💵 رصيدك: ${fmt(money - extra.price)}`);
+    }
+
+    const { name, emoji, price, role } = RANKS[rank];
+    const previous = RANKS[rank - 1];
+
+    if (!previous && !has(BATTLE_PASS_ROLE)) return await say('❌ يجب امتلاك Battle Pass أولاً.');
+    if (previous && !has(previous.role)) return await say(`❌ يجب شراء ${previous.name} أولاً.`);
+    if (has(role)) return await say(`❌ تملك ${name} بالفعل.`);
+    if (money < price) return await say('❌ رصيدك غير كافٍ.');
+    if (!(await charge(message, member, price, role))) return;
+
+    const e = embed(0xffd700, `${emoji} Purchase Successful`,
+      `💸 المسحوب: ${fmt(price)}\n💰 قبل: ${money}\n💵 بعد: ${money - price}\n${emoji} الرتبة: ${name}`);
+    await send(message, { embeds: [e] });
+  } finally {
+    buying.delete(key);
+  }
+}
+
+// ========= تشغيل البوت =========
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildVoiceStates,
+  ],
+});
+
+async function connect() {
+  try {
+    const channel = await client.channels.fetch(VOICE_CHANNEL_ID);
+    if (!channel?.isVoiceBased()) return console.error('هذا الرقم مو روم صوتي');
+
+    const connection = joinVoiceChannel({
+      channelId: channel.id,
+      guildId: channel.guild.id,
+      adapterCreator: channel.guild.voiceAdapterCreator,
+      selfDeaf: true,
+    });
+
+    connection.on(VoiceConnectionStatus.Ready, () => console.log('دخل الروم الصوتي'));
+    connection.on(VoiceConnectionStatus.Disconnected, async () => {
+      try {
+        await Promise.race([
+          entersState(connection, VoiceConnectionStatus.Signalling, 5000),
+          entersState(connection, VoiceConnectionStatus.Connecting, 5000),
+        ]);
+      } catch {
+        connection.destroy();
+        setTimeout(connect, 5000);
+      }
+    });
+    connection.on('error', (e) => console.error('Voice error:', e));
+  } catch (e) {
+    console.error('ما قدر يدخل الروم:', e.message);
+    setTimeout(connect, 30000);
+  }
+}
+
+const COMMANDS = {
+  '!رصيد': balance,
+  '!رصيدي': balance,
+  '!محفظتي': balance,
+  '!راتب': salary,
+  '!تحويل': transfer,
+  '!توب': top,
+  '!متجر': store,
+  '!شراء': buy,
+};
+
+client.once(Events.ClientReady, (c) => {
+  console.log(`البوت شغال: ${c.user.tag}`);
+  connect();
+});
+
+client.on(Events.MessageCreate, async (message) => {
+  if (message.author.bot || !message.guild) return;
+
+  const [command, ...args] = message.content.trim().split(/\s+/);
+  const run = COMMANDS[command];
+  if (!run) return;
+
+  try {
+    await run(message, args);
+  } catch (err) {
+    console.error('خطأ في الأمر:', command, err);
+  }
+});
+
 client.login(process.env.TOKEN || process.env.DISCORD_TOKEN);
