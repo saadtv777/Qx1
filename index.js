@@ -259,4 +259,4 @@ async function buy(message, args) {
     const previous = RANKS[rank - 1];
 
     if (!previous && !has(BATTLE_PASS_ROLE)) return await say('❌ يجب امتلاك Battle Pass أولاً.');
-        if (previous && !has(previous.role)) return await say(`❌ يجب شراء ${previous.name} أولاً.`);
+    if (previous && !has(previous.role)) return await say(`❌ يجب شراء ${previou
