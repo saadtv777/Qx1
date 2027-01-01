@@ -153,3 +153,5 @@ async function top(message) {
   ).setFooter({ text: 'SAAD COINS' });
   await send(message, { embeds: [e] });
 }
+
+client.login(process.env.TOKEN || process.env.DISCORD_TOKEN);
