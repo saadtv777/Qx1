@@ -34,3 +34,4 @@ async function checkCountdowns() {
     }
   }
 }
+client.login(process.env.TOKEN || process.env.DISCORD_TOKEN);
