@@ -259,5 +259,53 @@ async function buy(message, args) {
     const previous = RANKS[rank - 1];
 
     if (!previous && !has(BATTLE_PASS_ROLE)) return await say('❌ يجب امتلاك Battle Pass أولاً.');
-        if (previous && !has(previous.role)) return await say(`❌ يجب شراء ${previous.name} أولاً.`);
-client.login(TOKEN);
+            if (previous && !has(previous.role)) return await say(`❌ يجب شراء ${previous.name} أولاً.`);
+    if (has(role)) return await say(`❌ تملك ${name} بالفعل.`);
+    if (money < price) return await say('❌ رصيدك غير كافٍ.');
+    if (!(await charge(message, member, price, role))) return;
+
+    const e = embed(0xffd700, `${emoji} Purchase Successful`,
+      `💸 المسحوب: ${fmt(price)}\n💰 قبل: ${money}\n💵 بعد: ${money - price}\n${emoji} الرتبة: ${name}`);
+    await send(message, { embeds: [e] });
+  } finally {
+    buying.delete(key);
+  }
+}
+
+// ========= تشغيل البوت =========
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+  ],
+});
+
+const COMMANDS = {
+  '!رصيد': balance,
+  '!رصيدي': balance,
+  '!محفظتي': balance,
+  '!راتب': salary,
+  '!تحويل': transfer,
+  '!توب': top,
+  '!متجر': store,
+  '!شراء': buy,
+};
+
+client.once(Events.ClientReady, (c) => console.log(`البوت شغال: ${c.user.tag}`));
+
+client.on(Events.MessageCreate, async (message) => {
+  if (message.author.bot || !message.guild) return;
+
+  const [command, ...args] = message.content.trim().split(/\s+/);
+  const run = COMMANDS[command];
+  if (!run) return;
+
+  try {
+    await run(message, args);
+  } catch (err) {
+    console.error('خطأ في الأمر:', command, err);
+  }
+});
+
+client.login(process.env.TOKEN || process.env.DISCORD_TOKEN);
