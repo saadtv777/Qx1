@@ -142,8 +142,8 @@ async function top(message) {
   }));
 
   const medals = ['🥇 1.', '🥈 2.', '🥉 3.'];
-  const lines = Array.from({ length: 10 }, (_, i) =>
-    `${medals[i] ?? `${i + 1}.`} ${names[i] ?? '—'}`);
+    const lines = Array.from({ length: 10 }, (_, i) =>
+    `${medals[i] ?? `${i + 1}.`} ${names[i] ? `${names[i]} — ${fmt(sorted[i][1])} SAAD COINS` : '—'}`);
 
   const e = embed(0xffd700, '🪙 محفظتك',
     `👤 العضو: ${message.author.username}\n💰 رصيدك: ${getMoney(g, message.author.id)} SAAD COINS\n\n━━━━━━━━━━━━━━\n🏆 أغنى أعضاء SAAD COINS\n\n${lines.join('\n')}`
