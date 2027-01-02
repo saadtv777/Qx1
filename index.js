@@ -104,11 +104,13 @@ async function tick() {
     const endEmbed = new EmbedBuilder()
       .setColor(0x6a0dad)
       .setTitle(END_TITLE)
-      .setDescription(END_MESSAGE);
+      .setDescription(END_MESSAGE)
+      .setImage('attachment://ranks.png');
 
     await channel.send({
       content: '@everyone',
       embeds: [endEmbed],
+      files: ['./ranks.png'],
       allowedMentions: { parse: ['everyone'] },
     });
     timer = null;
