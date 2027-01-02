@@ -10,8 +10,6 @@ const END_MESSAGE = `🚀 SEASON 6 – GALAXY
 
 🎟️ BATTLE PASS
 
-🎖️ تذكرة Battle Pass تضم 50 مستوى مليئًا بالمكافآت.
-
 ━━━━━━━━━━━━━━━━━━
 
 👑 PREMIUM RANKS
