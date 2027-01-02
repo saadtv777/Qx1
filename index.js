@@ -4,8 +4,8 @@ const { Client, GatewayIntentBits, EmbedBuilder, Events } = require('discord.js'
 const { joinVoiceChannel, entersState, VoiceConnectionStatus } = require('@discordjs/voice');
 
 // ========= الإعدادات =========
-const VOICE_CHANNEL_ID = '1583466325899214898';
-const BANK_CHANNEL = '1582711289304715335';
+const VOICE_CHANNEL_ID = '1581253376379850766
+const BANK_CHANNEL = '1581253376379850763';
 const TRANSFER_CHANNEL = '1582711289304715335';
 const LOG_CHANNEL = '1580581233061003395';
 const TAX_USER = '1578795112547356920';
