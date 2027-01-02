@@ -4,7 +4,7 @@ const { Client, GatewayIntentBits, EmbedBuilder, Events } = require('discord.js'
 const { joinVoiceChannel, entersState, VoiceConnectionStatus } = require('@discordjs/voice');
 
 // ========= الإعدادات =========
-const VOICE_CHANNEL_ID = '1581253376379850766
+const VOICE_CHANNEL_ID = '1581253376379850767';
 const BANK_CHANNEL = '1581253376379850763';
 const TRANSFER_CHANNEL = '1582711289304715335';
 const LOG_CHANNEL = '1580581233061003395';
@@ -247,3 +247,4 @@ async function buy(message, args) {
     if (!previous && !has(BATTLE_PASS_ROLE)) return await say('❌ يجب امتلاك Battle Pass أولاً.');
     if (previous && !has(previous.role)) return await say(`❌ يجب شراء ${previous.name} أولاً.`);
     if (has(role)) return await say(`❌ تملك ${name} بالفعل.`);
+    client.login(process.env.DISCORD_TOKEN);
