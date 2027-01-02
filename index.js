@@ -66,7 +66,21 @@ function view(t) {
   return new EmbedBuilder()
     .setColor(0x6a0dad)
     .setTitle('🌌 SEASON 6 - GALAXY')
-    .setDescription(`**${m}** دقيقة | **${s}** ثانية\n\n${bar}`);
+    .setDescription(`**${m}** دقيقة | **${s}** ثانية\n\n${bar}${left <= 50 ? '\n\n**THE WAIT IS ALMOST OVER…**' : ''}`);
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// نقاط التحميل المتحركة قبل رسالة السيزون
+async function loading(msg, t) {
+  for (let i = 0; i < 9 && timer === t; i++) {
+    const embed = new EmbedBuilder()
+      .setColor(0x6a0dad)
+      .setTitle('🌌 SEASON 6 - GALAXY')
+      .setDescription(`**LOADING${'.'.repeat((i % 3) + 1)}**`);
+    await msg.edit({ embeds: [embed] });
+    await sleep(1000);
+  }
 }
 
 let busy = false;
@@ -83,6 +97,9 @@ async function tick() {
       if (msg) await msg.edit({ embeds: [view(t)] });
       return;
     }
+
+    if (msg) await loading(msg, t).catch(() => null);
+    if (timer !== t) return;
 
     const endEmbed = new EmbedBuilder()
       .setColor(0x6a0dad)
@@ -145,7 +162,7 @@ client.on(Events.MessageCreate, async (message) => {
 
 client.once(Events.ClientReady, (c) => {
   console.log(`البوت شغال: ${c.user.tag}`);
-  setInterval(tick, 5000);
+  setInterval(tick, 2000);
 });
 
 client.login(process.env.DISCORD_TOKEN);
