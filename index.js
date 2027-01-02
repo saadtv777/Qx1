@@ -2,7 +2,7 @@ const fs = require('fs');
 const { Client, GatewayIntentBits, EmbedBuilder, Events } = require('discord.js');
 
 // آيدي الروم اللي ينرسل فيه العداد
-const CHANNEL_ID = 'حط_آيدي_الروم_هنا';
+const CHANNEL_ID = '1583987872904781824';
 
 const END_TITLE = '🌌 S7 | saadxdq754 PRESENTS';
 const END_MESSAGE = `🚀 SEASON 6 – GALAXY
