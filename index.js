@@ -3,7 +3,7 @@ const path = require('path');
 const { Client, GatewayIntentBits, EmbedBuilder, Events } = require('discord.js');
 const { joinVoiceChannel, entersState, VoiceConnectionStatus } = require('@discordjs/voice');
 
-// ========= الإعدادات =========
+‎// ========= الإعدادات =========
 const VOICE_CHANNEL_ID = '1583466325899214898';
 const BANK_CHANNEL = '1580335584390422628';
 const TRANSFER_CHANNEL = '1582711289304715335';
@@ -14,7 +14,11 @@ const SEASON_ROLE = '1581073978301350010';
 const SALARY = 2000;
 const DAY = 24 * 60 * 60 * 1000;
 
-// ========= قاعدة البيانات =========
+‎// ========= إعدادات العداد =========
+const COUNTDOWN_CHANNEL = 'حط_آيدي_الروم_هنا';
+const DURATION = 24 * 60 * 60 * 1000;
+
+‎// ========= قاعدة البيانات =========
 const DB_FILE = path.join(fs.existsSync('/data') ? '/data' : __dirname, 'data.json');
 const db = fs.existsSync(DB_FILE) ? JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) : {};
 
@@ -28,7 +32,7 @@ function guildData(guildId) {
 }
 const getMoney = (g, userId) => g.money[userId] ?? 0;
 
-// ========= أدوات =========
+‎// ========= أدوات =========
 const embed = (color, title, description) =>
   new EmbedBuilder().setColor(color).setTitle(title).setDescription(description);
 
@@ -43,14 +47,14 @@ function timeLeft(ms) {
   return `${h} ساعة و ${m} دقيقة و ${s} ثانية`;
 }
 
-// ========= الأوامر =========
+‎// ========= الأوامر =========
 async function balance(message) {
   if (message.channelId !== BANK_CHANNEL)
     return send(message, { content: '❌ هذا الأمر غير متاح في هذا الروم.' });
 
   const g = guildData(message.guildId);
   const e = embed(0xf1c40f, '🪙 محفظتك',
-    `👤 العضو: ${message.author.username}\n💰 رصيدك: ${getMoney(g, message.author.id)} SAAD COINS`
+‎    `👤 العضو: ${message.author.username}\n💰 رصيدك: ${getMoney(g, message.author.id)} SAAD COINS`
   ).setTimestamp();
   await send(message, { embeds: [e] });
 }
@@ -69,7 +73,7 @@ async function salary(message) {
   save();
 
   const e = embed(0xf1c40f, '💰 الراتب اليومي',
-    `تم إيداع راتبك بنجاح!\n\n💵 الراتب: ${SALARY} SAAD COINS\n🪙 رصيدك الجديد: ${g.money[id]} SAAD COINS`
+‎    `تم إيداع راتبك بنجاح!\n\n💵 الراتب: ${SALARY} SAAD COINS\n🪙 رصيدك الجديد: ${g.money[id]} SAAD COINS`
   ).setTimestamp();
   await send(message, { embeds: [e] });
 }
@@ -106,24 +110,24 @@ async function transfer(message, args) {
 
 🆔 رقم العملية: #SC-${g.transferCount}
 
-📤 خصم من الحساب
-👤 العضو: <@${senderId}>
-💸 المبلغ الخارج: ${amount} SAAD COINS
-💳 الرصيد السابق: ${oldSender}
-💳 الرصيد الحالي: ${getMoney(g, senderId)}
+‎📤 خصم من الحساب
+‎👤 العضو: <@${senderId}>
+‎💸 المبلغ الخارج: ${amount} SAAD COINS
+‎💳 الرصيد السابق: ${oldSender}
+‎💳 الرصيد الحالي: ${getMoney(g, senderId)}
 
-📥 إيداع في الحساب
-👤 العضو: <@${receiverId}>
-💰 المبلغ الداخل: ${receive} SAAD COINS
-💳 الرصيد السابق: ${oldReceiver}
-💳 الرصيد الحالي: ${getMoney(g, receiverId)}
+‎📥 إيداع في الحساب
+‎👤 العضو: <@${receiverId}>
+‎💰 المبلغ الداخل: ${receive} SAAD COINS
+‎💳 الرصيد السابق: ${oldReceiver}
+‎💳 الرصيد الحالي: ${getMoney(g, receiverId)}
 
-🧾 الضريبة: ${tax} SAAD COINS
+‎🧾 الضريبة: ${tax} SAAD COINS
 
-🟢 الحالة: ناجحة`;
+‎🟢 الحالة: ناجحة`;
 
   const e = embed(0xf1c40f, '💰 SAAD COINS | TRANSFER',
-    `✅ تم التحويل بنجاح!\n\n👤 المستلم: <@${receiverId}>\n💸 المبلغ: ${amount}\n🧾 الضريبة: ${tax}\n💰 وصل للمستلم: ${receive} SAAD COINS`
+‎    `✅ تم التحويل بنجاح!\n\n👤 المستلم: <@${receiverId}>\n💸 المبلغ: ${amount}\n🧾 الضريبة: ${tax}\n💰 وصل للمستلم: ${receive} SAAD COINS`
   );
   await send(message, { embeds: [e] });
 
@@ -149,12 +153,12 @@ async function top(message) {
     `${medals[i] ?? `${i + 1}.`} ${names[i] ? `${names[i]} — ${fmt(sorted[i][1])}` : '—'}`);
 
   const e = embed(0xffd700, '🪙 محفظتك',
-    `👤 العضو: ${message.author.username}\n💰 رصيدك: ${getMoney(g, message.author.id)} SAAD COINS\n\n━━━━━━━━━━━━━━\n🏆 أغنى أعضاء SAAD COINS\n\n${lines.join('\n')}`
+‎    `👤 العضو: ${message.author.username}\n💰 رصيدك: ${getMoney(g, message.author.id)} SAAD COINS\n\n━━━━━━━━━━━━━━\n🏆 أغنى أعضاء SAAD COINS\n\n${lines.join('\n')}`
   ).setFooter({ text: 'SAAD COINS' });
   await send(message, { embeds: [e] });
 }
 
-// ========= المتجر =========
+‎// ========= المتجر =========
 const EXTRA = [
   { num: '11', name: 'Dust', emoji: '✨', price: 500, role: '1583880910577868851' },
   { num: '12', name: 'Pebble', emoji: '🪨', price: 1000, role: '1583880697284657272' },
@@ -185,10 +189,10 @@ async function store(message) {
   const free = EXTRA.map((r) => line(r.num, r)).join('\n');
   const season = member.roles.cache.has(BATTLE_PASS_ROLE)
     ? RANKS.map((r, i) => line(i + 1, r)).join('\n') + '\n📌 تُشترى بالترتيب.'
-    : '🔒 تحتاج Battle Pass (14,999 SC)\nللشراء: `!شراء باتل`';
+‎    : '🔒 تحتاج Battle Pass (14,999 SC)\nللشراء: `!شراء باتل`';
 
   const e = embed(0xffd700, '🛒 متجر SAAD COINS',
-    `**⭐ رتب عامة (بدون Battle Pass)**\n${free}\n\n━━━━━━━━━━━━━━\n\n**🌌 رتب Season 6**\n${season}\n\n━━━━━━━━━━━━━━\n🛍️ للشراء: \`!شراء رقم الرتبة\``);
+‎    `**⭐ رتب عامة (بدون Battle Pass)**\n${free}\n\n━━━━━━━━━━━━━━\n\n**🌌 رتب Season 6**\n${season}\n\n━━━━━━━━━━━━━━\n🛍️ للشراء: \`!شراء رقم الرتبة\``);
   await send(message, { embeds: [e] });
 }
 
@@ -251,14 +255,14 @@ async function buy(message, args) {
     if (!(await charge(message, member, price, role))) return;
 
     const e = embed(0xffd700, `${emoji} Purchase Successful`,
-      `💸 المسحوب: ${fmt(price)}\n💰 قبل: ${money}\n💵 بعد: ${money - price}\n${emoji} الرتبة: ${name}`);
+‎      `💸 المسحوب: ${fmt(price)}\n💰 قبل: ${money}\n💵 بعد: ${money - price}\n${emoji} الرتبة: ${name}`);
     await send(message, { embeds: [e] });
   } finally {
     buying.delete(key);
   }
 }
 
-// ========= تشغيل البوت =========
+‎// ========= تشغيل البوت =========
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
@@ -299,20 +303,160 @@ async function connect() {
   }
 }
 
+‎// ========= العداد =========
+const END_TITLE = '🌌 S7 | saadxdq754 PRESENTS';
+const END_MESSAGE = `🚀 SEASON 6 – GALAXY
+
+✨ THE GALAXY AWAITS.
+
+━━━━━━━━━━━━━━━━━━
+
+🎟️ BATTLE PASS
+
+━━━━━━━━━━━━━━━━━━
+
+👑 PREMIUM RANKS
+
+👑 Cosmic Legend
+🚀 Astronaut
+🌌 Galaxy
+💜 Nebula
+☄️ Comet
+⭐ Star
+🪐 Saturn
+🔴 Mars
+🌍 Earth
+🌑 Moon
+
+━━━━━━━━━━━━━━━━━━
+
+🆓 FREE RANKS
+
+🌙 Lunar
+☄️ Asteroid
+🌠 Meteorite
+🪨 Pebble
+✨ Dust
+
+━━━━━━━━━━━━━━━━━━
+
+🌌 WELCOME TO GALAXY S6
+
+✨ THE GALAXY AWAITS.`;
+const TIMER_FILE = path.join(fs.existsSync('/data') ? '/data' : __dirname, 'countdown.json');
+let timer = fs.existsSync(TIMER_FILE) ? JSON.parse(fs.readFileSync(TIMER_FILE, 'utf8')) : null;
+const saveTimer = () => fs.writeFileSync(TIMER_FILE, JSON.stringify(timer));
+
+function countdownView(t) {
+  const left = Math.max(0, Math.ceil((t.end - Date.now()) / 1000));
+  const h = Math.floor(left / 3600);
+  const m = Math.floor((left % 3600) / 60);
+  const s = left % 60;
+  const done = Math.min(10, Math.floor(((t.total - left * 1000) / t.total) * 10));
+  const bar = '🟪'.repeat(done) + '⬛'.repeat(10 - done);
+
+  return new EmbedBuilder()
+    .setColor(0x6a0dad)
+    .setTitle('🌌 SEASON 6 - GALAXY')
+    .setDescription(`**${h}** ساعة | **${m}** دقيقة | **${s}** ثانية\n\n${bar}${left <= 50 ? '\n\n**THE WAIT IS ALMOST OVER…**' : ''}`);
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+‎// نقاط التحميل المتحركة قبل رسالة السيزون
+async function loading(msg, t) {
+  for (let i = 0; i < 9 && timer === t; i++) {
+    const e = embed(0x6a0dad, '🌌 SEASON 6 - GALAXY', `**LOADING${'.'.repeat((i % 3) + 1)}**`);
+    await msg.edit({ embeds: [e] });
+    await sleep(1000);
+  }
+}
+
+let busy = false;
+
+async function tick() {
+  if (!timer || busy) return;
+  busy = true;
+  const t = timer;
+  try {
+    const channel = await client.channels.fetch(t.channelId);
+    const msg = await channel.messages.fetch(t.messageId).catch(() => null);
+    if (timer !== t) return;
+
+    if (Date.now() < t.end) {
+      if (msg) await msg.edit({ embeds: [countdownView(t)] });
+      return;
+    }
+
+    if (msg) await loading(msg, t).catch(() => null);
+    if (timer !== t) return;
+
+    const endEmbed = embed(0x6a0dad, END_TITLE, END_MESSAGE)
+      .setImage('attachment://ranks.png');
+
+    await channel.send({
+      content: '@everyone',
+      embeds: [endEmbed],
+      files: [path.join(__dirname, 'ranks.png')],
+      allowedMentions: { parse: ['everyone'] },
+    });
+    timer = null;
+    saveTimer();
+
+    if (msg) await msg.delete();
+  } catch (err) {
+    console.error('خطأ في العد:', err.message);
+  } finally {
+    busy = false;
+  }
+}
+
+async function stopCountdown(message) {
+  if (!timer) return message.reply('ما فيه عد شغال.');
+
+  const t = timer;
+  timer = null;
+  saveTimer();
+
+  const channel = await client.channels.fetch(t.channelId);
+  const msg = await channel.messages.fetch(t.messageId).catch(() => null);
+  if (msg) {
+    const e = new EmbedBuilder().setColor(0xff0000).setTitle('⛔ تم إيقاف العد');
+    await msg.edit({ embeds: [e] });
+  }
+  await message.reply('تم إيقاف العد.');
+}
+
+async function startCountdown(message) {
+  const channel = await client.channels.fetch(COUNTDOWN_CHANNEL);
+  const t = { end: Date.now() + DURATION, total: DURATION, channelId: channel.id };
+  const msg = await channel.send({ embeds: [countdownView(t)] });
+  timer = { ...t, messageId: msg.id };
+  saveTimer();
+  await message.reply(`بدأ العد في <#${channel.id}>`);
+}
+
+const adminOnly = (run) => async (message) => {
+  if (message.member?.permissions.has('Administrator')) await run(message);
+};
+
 const COMMANDS = {
-  '!رصيد': balance,
-  '!رصيدي': balance,
-  '!محفظتي': balance,
-  '!راتب': salary,
-  '!تحويل': transfer,
-  '!توب': top,
-  '!متجر': store,
-  '!شراء': buy,
+‎  '!رصيد': balance,
+‎  '!رصيدي': balance,
+‎  '!محفظتي': balance,
+‎  '!راتب': salary,
+‎  '!تحويل': transfer,
+‎  '!توب': top,
+‎  '!متجر': store,
+‎  '!شراء': buy,
+‎  '!عد': adminOnly(startCountdown),
+‎  '!وقف': adminOnly(stopCountdown),
 };
 
 client.once(Events.ClientReady, (c) => {
   console.log(`البوت شغال: ${c.user.tag}`);
   connect();
+  setInterval(tick, 2000);
 });
 
 client.on(Events.MessageCreate, async (message) => {
