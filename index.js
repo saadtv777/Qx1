@@ -77,22 +77,28 @@ async function tick() {
   try {
     const channel = await client.channels.fetch(t.channelId);
     const msg = await channel.messages.fetch(t.messageId).catch(() => null);
-    if (msg && timer === t) await msg.edit({ embeds: [view(t)] });
+    if (timer !== t) return;
 
-    if (Date.now() >= t.end && timer === t) {
-      const endEmbed = new EmbedBuilder()
-        .setColor(0x6a0dad)
-        .setTitle(END_TITLE)
-        .setDescription(END_MESSAGE);
-
-      await channel.send({
-        content: '@everyone',
-        embeds: [endEmbed],
-        allowedMentions: { parse: ['everyone'] },
-      });
-      timer = null;
-      save();
+    if (Date.now() < t.end) {
+      if (msg) await msg.edit({ embeds: [view(t)] });
+      return;
     }
+
+    const endEmbed = new EmbedBuilder()
+      .setColor(0x6a0dad)
+      .setTitle(END_TITLE)
+      .setDescription(END_MESSAGE);
+
+    await channel.send({
+      content: '@everyone',
+      embeds: [endEmbed],
+      allowedMentions: { parse: ['everyone'] },
+    });
+    timer = null;
+    save();
+
+    // حذف رسالة العداد بعد ما تنزل رسالة السيزون
+    if (msg) await msg.delete();
   } catch (err) {
     console.error('خطأ في العد:', err.message);
   } finally {
