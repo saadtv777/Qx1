@@ -1,6 +1,9 @@
 const fs = require('fs');
 const { Client, GatewayIntentBits, EmbedBuilder, Events } = require('discord.js');
 
+// آيدي الروم اللي ينرسل فيه العداد
+const CHANNEL_ID = 'حط_آيدي_الروم_هنا';
+
 const END_TITLE = '🌌 S7 | saadxdq754 PRESENTS';
 const END_MESSAGE = `🚀 SEASON 6 – GALAXY
 
@@ -151,10 +154,12 @@ client.on(Events.MessageCreate, async (message) => {
       return;
     }
 
-    const t = { end: Date.now() + DURATION, total: DURATION, channelId: message.channelId };
-    const msg = await message.channel.send({ embeds: [view(t)] });
+    const channel = await client.channels.fetch(CHANNEL_ID);
+    const t = { end: Date.now() + DURATION, total: DURATION, channelId: channel.id };
+    const msg = await channel.send({ embeds: [view(t)] });
     timer = { ...t, messageId: msg.id };
     save();
+    await message.reply(`بدأ العد في <#${channel.id}>`);
   } catch (err) {
     console.error('خطأ:', err.message);
   }
